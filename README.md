@@ -1,55 +1,86 @@
-## Event Logistics Swarm
+# Event Logistics Swarm
 
-Multi-agent FastAPI + React dashboard for orchestrating event logistics: content generation, email prep, schedule conflict resolution, and participant Q&A.
+**Six AI agents that help run a live event.** Tell it "the keynote is running 20 minutes late" and it works out the new schedule, writes the announcement and drafts an email to everyone affected. Drafts are sent only after a person approves them.
 
-### Tech Stack
+`Python` `FastAPI` `LangGraph` `LangChain` `GPT-4o` `MongoDB` `React 19` `Vite` `Tailwind CSS`
 
-- **Backend**: FastAPI, LangGraph, LangChain, OpenAI GPT (`gpt-4o`)
-- **Frontend**: React, Vite, Tailwind CSS
-- **Agents**: Content, Email, Scheduler, Swarm Orchestrator, Participant Q&A
+## The agents
 
-### Setup Instructions
+| Agent | What it does |
+| :-- | :-- |
+| **Content** | Writes social posts, announcements and summaries |
+| **Scheduler** | Delays or cancels sessions and resolves room clashes |
+| **Email** | Drafts personal emails from each participant's own schedule |
+| **Budget** | Tracks expenses, flags overruns and suggests where to move money |
+| **Logistics** | Tracks equipment, vendors and room readiness |
+| **Q&A** | Answers participants' questions about the event |
 
-1. **Clone the repository**
-   - `git clone https://github.com/your-org/event-swarm.git`
-   - `cd event-swarm`
+## How it works
 
-2. **Backend setup (Python)**
-   - Create and activate a virtual environment (example):
-     - `python -m venv .venv`
-     - On Windows: `.\.venv\Scripts\activate`
-   - Install dependencies:
-     - `pip install -r requirements.txt` (or your existing dependency file)
-   - Create a `.env` file in `backend/` with your OpenAI API key and any other secrets, for example:
-     - `OPENAI_API_KEY=your_api_key_here`
-   - Run the FastAPI server from the `backend/` directory:
-     - `uvicorn main:app --reload --host 0.0.0.0 --port 8000`
+There are two ways to run the agents.
 
-3. **Frontend setup (React)**
-   - From the `frontend/` directory:
-     - Install dependencies: `npm install`
-     - Start the dev server: `npm run dev`
-   - Make sure the frontend is configured to talk to the FastAPI backend at `http://localhost:8000`.
+**Chat.** You write what happened in plain language. GPT-4o reads it together with the event's saved schedule, participants and recent changes, decides which agents are needed, and runs them.
 
-### Running a Demo
+**Swarm.** A fixed LangGraph pipeline. The email agent runs only if the schedule really has a clash:
 
-1. **Sample data**
-   - Participants CSV: `backend/sample_data/sample_participants.csv`
-   - Schedule JSON: `backend/sample_data/sample_schedule.json`
+```mermaid
+flowchart LR
+    A([Event details]) --> B[Content agent]
+    B --> C[Scheduler agent]
+    C --> D{Clash found?}
+    D -->|yes| E[Email agent]
+    D -->|no| F([Done])
+    E --> F
+```
 
-2. **Recommended demo flow**
-   - Start with the **Scheduler Agent** tab:
-     - Paste the contents of `sample_schedule.json` and run the scheduler to show conflict detection and resolution.
-   - Move to the **Content Agent** tab:
-     - Use an event name like "Neurathon 26" and a short brief to generate social content for the event.
-   - Use the **Email Agent** tab:
-     - Point the backend at `sample_participants.csv` (or load it via your existing CSV flow) and generate personalized emails.
-   - Run the **Swarm** tab:
-     - Provide event details, CSV path, and events JSON to show the orchestrated multi-agent workflow and activity timeline.
-   - Finish with the **Q&A Bot** tab:
-     - Ask participant-style questions about "Neurathon 26" to showcase the grounded Q&A experience.
+Events, chat history and what the agents produce are saved in MongoDB.
 
-### Screenshot
+## Run it
 
-![Dashboard Screenshot](screenshot.png)
+You need Python 3.10+, Node 20.19+, MongoDB and an [OpenAI API key](https://platform.openai.com).
 
+```sh
+git clone https://github.com/navneet-nv/neurathonUpdated.git
+cd neurathonUpdated
+```
+
+**Backend**
+
+```sh
+cd backend
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Create `backend/.env`:
+
+```env
+OPENAI_API_KEY=your_key
+MONGODB_URI=mongodb://localhost:27017
+MONGODB_DB=event_swarm
+
+# Only needed to send emails
+GMAIL_USER=you@gmail.com
+GMAIL_APP_PASSWORD=your_app_password
+```
+
+```sh
+uvicorn main:app --reload --port 8000
+```
+
+**Frontend**, in a second terminal:
+
+```sh
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+**No event data?** `backend/sample_data` has a sample schedule, participants and sponsors to try it with.
+
+---
+
+Made by [Navneet Kumar Yadav](https://github.com/navneet-nv)

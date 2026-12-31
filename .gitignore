@@ -1,12 +1,17 @@
 # Secrets
-/backend/.env
+.env
 
 # Python
 __pycache__/
 venv/
+.venv/
 *.pyc
 
 # Node.js
 node_modules/
 dist/
-.env
+
+# Local data and logs
+*.log
+backend/uploads/*
+!backend/uploads/.gitkeep
